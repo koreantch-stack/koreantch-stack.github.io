@@ -244,7 +244,8 @@ const LINKS = [
     { name: "PDF 도깨비", url: "https://koreantch-stack.github.io/JayT/pdf-viewer/", apk: "https://github.com/koreantch-stack/JayT/releases/download/apk-latest/PdfViewer.apk" },
     { name: "묵주기도", url: "https://github.com/koreantch-stack/Rosary-pray/releases/download/apk-latest/Rosary.apk", note: "APK 받기" },
     { name: "일본어 공부방", url: "https://koreantch-stack.github.io/japanese-study/", apk: "https://github.com/koreantch-stack/japanese-study/releases/download/apk/japanese-study.apk" },
-    { name: "쌤쪽지", url: "", note: "PC 프로그램" },
+    { name: "쌤쪽지", url: "", note: "PC 프로그램", apk: "https://github.com/koreantch-stack/koreantch-stack.github.io/releases/download/pc/JjokjiSetup-1.0.0.exe", apkLabel: "설치 파일 받기" },
+    { name: "쌤정리", url: "", note: "PC 프로그램", apk: "https://github.com/koreantch-stack/koreantch-stack.github.io/releases/download/pc/default.exe", apkLabel: "설치 파일 받기" },
   ]},
   { group: "영상", color: "#ef4d6c", items: [
     { name: "티빙", url: "https://www.tving.com" },
@@ -315,7 +316,7 @@ function render() {
       if (item.apk) {
         const cell = el("div", "cell");
         cell.appendChild(node);
-        const dl = el("a", "apk", "APK 받기");
+        const dl = el("a", "apk", item.apkLabel || "APK 받기");
         dl.href = item.apk;
         cell.appendChild(dl);
         node = cell;
