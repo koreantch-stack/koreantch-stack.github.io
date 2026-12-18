@@ -309,6 +309,8 @@ function render() {
       if (item.url) {
         node = el("a", "link");
         node.href = item.url;
+        node.target = "_blank";
+        node.rel = "noopener noreferrer";
       } else {
         node = el("div", "link off");
       }
@@ -320,6 +322,8 @@ function render() {
         cell.appendChild(node);
         const dl = el("a", "apk", item.apkLabel || "APK 받기");
         dl.href = item.apk;
+        dl.target = "_blank";
+        dl.rel = "noopener noreferrer";
         cell.appendChild(dl);
         node = cell;
       }
@@ -400,7 +404,7 @@ document.getElementById("searchForm").addEventListener("submit", e => {
     daum: "https://search.daum.net/search?q=" + enc,
   }[engine];
   localStorage.setItem("startpage-engine", engine);
-  location.href = target;
+  window.open(target, "_blank", "noopener");
 });
 
 (function init() {
