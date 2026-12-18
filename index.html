@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재T의 시작 페이지</title>
+<style>
+  :root {
+    --text: #1d2130;
+    --sub: #5f6677;
+    --card: rgba(255,255,255,0.78);
+    --card-solid: #ffffff;
+    --line: rgba(255,255,255,0.65);
+    --tile: rgba(255,255,255,0.7);
+    --shadow: 0 10px 30px rgba(20,30,60,0.12);
+    --accent: #3d6cf0;
+    --sky1: #7fb2ff; --sky2: #c9b6ff; --sky3: #ffd9c2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #eef0f6;
+      --sub: #a8afbf;
+      --card: rgba(26,29,40,0.72);
+      --card-solid: #1c1f2a;
+      --line: rgba(255,255,255,0.08);
+      --tile: rgba(255,255,255,0.05);
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --accent: #8aa8ff;
+    }
+  }
+  /* 시간대별 하늘색: 새벽, 아침, 낮, 저녁, 밤 */
+  body.t-dawn  { --sky1: #ffb6a3; --sky2: #c7a6ff; --sky3: #8fb8ff; }
+  body.t-morn  { --sky1: #8fd3ff; --sky2: #a8c5ff; --sky3: #ffe3b3; }
+  body.t-day   { --sky1: #5aa9ff; --sky2: #7fd0ff; --sky3: #c8f1ff; }
+  body.t-eve   { --sky1: #ff9a6b; --sky2: #ff6f91; --sky3: #8a6cff; }
+  body.t-night { --sky1: #141b3d; --sky2: #2a2367; --sky3: #4b2d7f; }
+
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: linear-gradient(160deg, var(--sky1) 0%, var(--sky2) 55%, var(--sky3) 100%) fixed;
+    background-color: var(--sky2);
+  }
+  body.t-night::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.7;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 47% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 82% 26%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 6%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 6% 40%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 36%, #fff 50%, transparent 51%);
+  }
+  .wrap { position: relative; max-width: 1080px; margin: 0 auto; padding: 28px 18px 48px; }
+
+  /* 위쪽: 인사, 날짜, 시계, 날씨 */
+  .hero {
+    position: relative; overflow: hidden;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 10px 16px; padding: 22px 22px 20px; margin-bottom: 16px;
+    color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.18);
+  }
+  .sun {
+    position: absolute; right: 18px; top: 14px; width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff7d6, #ffd36b 60%, #ffb347);
+    box-shadow: 0 0 40px 12px rgba(255,214,110,0.45);
+  }
+  body.t-eve .sun { background: radial-gradient(circle at 35% 35%, #ffe2c4, #ff9a5a 60%, #ff6b4a); box-shadow: 0 0 40px 12px rgba(255,140,90,0.45); }
+  body.t-night .sun, body.t-dawn .sun {
+    background: radial-gradient(circle at 35% 35%, #ffffff, #e7e9ff 65%, #c9cdf5);
+    box-shadow: 0 0 34px 8px rgba(220,225,255,0.35);
+  }
+  body.t-night .sun::after, body.t-dawn .sun::after {
+    content: ""; position: absolute; width: 46px; height: 46px; border-radius: 50%;
+    left: 16px; top: -6px; background: var(--sky1); opacity: 0.95;
+  }
+  .hello { font-size: 15px; font-weight: 600; opacity: 0.95; margin-bottom: 4px; }
+  .date { font-size: 14px; opacity: 0.9; }
+  .clock { font-size: 52px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.05; margin-top: 2px; }
+  .weather {
+    font-size: 14px; text-align: right; min-height: 20px; align-self: flex-end;
+    padding-right: 2px;
+  }
+  .weather:empty { display: none; }
+  .weather b { font-size: 22px; font-weight: 800; margin-right: 2px; }
+
+  /* 검색창 */
+  .search {
+    display: flex; gap: 8px; align-items: center;
+    background: var(--card-solid); border-radius: 18px;
+    padding: 7px; margin-bottom: 22px; box-shadow: var(--shadow);
+  }
+  .search select {
+    border: none; background: transparent; color: var(--accent);
+    font-size: 15px; font-weight: 700; border-radius: 12px; padding: 10px 6px 10px 10px;
+    font-family: inherit; cursor: pointer;
+  }
+  .search input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--text); font-size: 17px; padding: 10px 6px; font-family: inherit;
+  }
+  .search button {
+    border: none; color: #fff; font-size: 15px; font-weight: 700;
+    background: linear-gradient(135deg, #5b7cff, #8a5bff);
+    border-radius: 13px; padding: 11px 18px; cursor: pointer; font-family: inherit;
+  }
+  .search button:active { transform: scale(0.97); }
+
+  /* 묶음: 색은 묶음마다 --c 로 정해짐 */
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+  .group {
+    --c: #3d6cf0;
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px 14px 14px;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    animation: rise 0.45s ease both;
+  }
+  .group h2 {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 2px 12px; font-size: 16px; font-weight: 800; letter-spacing: -0.2px;
+  }
+  .group h2::before {
+    content: ""; width: 10px; height: 10px; border-radius: 4px;
+    background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  .group h2 .count { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--sub); }
+
+  .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+  .link {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 12px 4px 10px; border-radius: 16px; text-decoration: none; color: var(--text);
+    font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; word-break: keep-all;
+    background: var(--tile);
+    transition: transform 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  a.link:hover, a.link:focus-visible {
+    background: color-mix(in srgb, var(--c) 14%, var(--card-solid));
+    transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 25%, transparent);
+    outline: none;
+  }
+  a.link:active { transform: scale(0.96); }
+  .icon {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+    background: var(--card-solid); overflow: hidden;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent), 0 4px 10px rgba(0,0,0,0.08);
+  }
+  .icon img { width: 28px; height: 28px; }
+  .icon .letter {
+    width: 100%; height: 100%; display: grid; place-items: center;
+    font-weight: 800; font-size: 19px; color: #fff;
+    background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 60%, #ffffff));
+  }
+  .link.off { color: var(--sub); cursor: default; opacity: 0.85; }
+  .link small { font-size: 11px; font-weight: 500; color: var(--sub); }
+  a.link small { color: var(--c); font-weight: 700; }
+  .cell { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  a.apk {
+    font-size: 11px; font-weight: 700; color: var(--c); text-decoration: none; text-align: center;
+    padding: 4px 6px; border-radius: 10px;
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  a.apk:hover, a.apk:focus-visible { background: color-mix(in srgb, var(--c) 22%, transparent); outline: none; }
+
+  footer { margin-top: 28px; text-align: center; font-size: 12px; color: #fff; opacity: 0.85; text-shadow: 0 1px 6px rgba(0,0,0,0.2); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .group { animation: none; } .link { transition: none; } }
+
+  @media (max-width: 520px) {
+    .wrap { padding: 14px 12px 36px; }
+    .hero { padding: 18px 8px 16px; }
+    .sun { width: 44px; height: 44px; right: 8px; top: 10px; }
+    .clock { font-size: 46px; }
+    .weather { text-align: left; width: 100%; }
+    .groups { grid-template-columns: 1fr; gap: 12px; }
+    .links { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .link { padding: 10px 2px 8px; font-size: 12px; }
+    .icon { width: 42px; height: 42px; border-radius: 13px; }
+    .search select { padding: 10px 2px 10px 8px; font-size: 14px; }
+    .search button { padding: 11px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="sun" aria-hidden="true"></span>
+    <div>
+      <div class="hello" id="hello"></div>
+      <div class="date" id="date"></div>
+      <div class="clock" id="clock"></div>
+    </div>
+    <div class="weather" id="weather"></div>
+  </header>
+
+  <form class="search" id="searchForm">
+    <select id="engine" aria-label="검색 사이트">
+      <option value="naver">네이버</option>
+      <option value="google">구글</option>
+      <option value="daum">다음</option>
+    </select>
+    <input id="q" type="search" placeholder="검색어를 입력하세요" autocomplete="off" aria-label="검색어">
+    <button type="submit">검색</button>
+  </form>
+
+  <div class="groups" id="groups"></div>
+
+  <footer>링크를 고치려면 이 파일 아래쪽의 LINKS 목록만 바꾸면 돼요.</footer>
+</div>
+
+<script>
+/* ===== 링크 목록: 여기만 고치면 됩니다 =====
+   주소(url)를 비워 두면 누를 수 없는 칸으로 보입니다.
+   color는 묶음 색, apk를 넣으면 칸 아래에 "APK 받기"가 생깁니다. */
+const LINKS = [
+  { group: "학교", color: "#3d6cf0", items: [
+    { name: "업무포털", url: "https://goe.eduptl.kr" },
+    { name: "나이스", url: "https://goe.neis.go.kr" },
+    { name: "경기도교육청 구인구직", url: "https://goe.go.kr/recruit/ad/func/pb/hnfpPbancList.do?mi=10502" },
+    { name: "동두천양주 구인구직", url: "https://www.goedy.kr/goedy/na/ntt/selectNttList.do?mi=10336&bbsId=10228" },
+    { name: "연천 구인구직", url: "https://www.goeyc.kr/goeyc/na/ntt/selectNttList.do?mi=2379&bbsId=2215" },
+    { name: "의정부 구인구직", url: "https://www.goeujb.kr/goeujb/na/ntt/selectNttList.do?mi=7019&bbsId=4117" },
+  ]},
+  { group: "글쓰기", color: "#f08a24", items: [
+    { name: "브런치", url: "https://brunch.co.kr/@koreantch" },
+    { name: "네이버 블로그", url: "https://blog.naver.com/jayjob84" },
+    { name: "문피아 연재", url: "https://www.munpia.com/novel/detail/606964" },
+    { name: "네이버 웹소설", url: "https://novel.naver.com" },
+  ]},
+  { group: "내 앱", color: "#8a5bff", items: [
+    { name: "가톨릭 미사", url: "https://koreantch-stack.github.io/JayT/missa/", apk: "https://github.com/koreantch-stack/JayT/releases/download/missa-apk-latest/CatholicMissa.apk" },
+    { name: "PDF 도깨비", url: "https://koreantch-stack.github.io/JayT/pdf-viewer/", apk: "https://github.com/koreantch-stack/JayT/releases/download/apk-latest/PdfViewer.apk" },
+    { name: "묵주기도", url: "https://github.com/koreantch-stack/Rosary-pray/releases/download/apk-latest/Rosary.apk", note: "APK 받기" },
+    { name: "일본어 공부방", url: "https://koreantch-stack.github.io/japanese-study/", apk: "https://github.com/koreantch-stack/japanese-study/releases/download/apk/japanese-study.apk" },
+    { name: "쌤쪽지", url: "", note: "PC 프로그램" },
+  ]},
+  { group: "영상", color: "#ef4d6c", items: [
+    { name: "티빙", url: "https://www.tving.com" },
+    { name: "웨이브", url: "https://www.wavve.com" },
+    { name: "넷플릭스", url: "https://www.netflix.com/kr/" },
+    { name: "라프텔", url: "https://laftel.net" },
+  ]},
+  { group: "AI", color: "#12a594", items: [
+    { name: "챗GPT", url: "https://chatgpt.com" },
+    { name: "Claude", url: "https://claude.ai" },
+    { name: "제미나이", url: "https://gemini.google.com" },
+    { name: "피클 AI", url: "https://pickle.com/ko" },
+  ]},
+  { group: "포털", color: "#2fae4e", items: [
+    { name: "네이버", url: "https://www.naver.com" },
+    { name: "다음", url: "https://www.daum.net" },
+    { name: "네이트", url: "https://www.nate.com" },
+  ]},
+];
+
+/* 날씨를 볼 곳 (지금은 연천 전곡읍). 빼고 싶으면 SHOW_WEATHER를 false로 */
+const SHOW_WEATHER = true;
+const WEATHER_PLACE = { name: "전곡", lat: 38.03, lon: 127.07 };
+
+/* ===== 아래는 손대지 않아도 됩니다 ===== */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function makeIcon(item) {
+  const box = el("span", "icon");
+  const letter = el("span", "letter", item.name.charAt(0));
+  if (!item.url) { box.appendChild(letter); return box; }
+  const host = new URL(item.url).hostname;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.src = "https://www.google.com/s2/favicons?sz=64&domain=" + encodeURIComponent(host);
+  img.onerror = () => { img.remove(); box.appendChild(letter); };
+  box.appendChild(img);
+  return box;
+}
+
+function render() {
+  const root = document.getElementById("groups");
+  LINKS.forEach((g, idx) => {
+    const sec = el("section", "group");
+    if (g.color) sec.style.setProperty("--c", g.color);
+    sec.style.animationDelay = (idx * 60) + "ms";
+    const h = el("h2", null, g.group);
+    h.appendChild(el("span", "count", g.items.length + "개"));
+    sec.appendChild(h);
+    const list = el("div", "links");
+    g.items.forEach(item => {
+      let node;
+      if (item.url) {
+        node = el("a", "link");
+        node.href = item.url;
+      } else {
+        node = el("div", "link off");
+      }
+      node.appendChild(makeIcon(item));
+      node.appendChild(el("span", null, item.name));
+      if (item.note) node.appendChild(el("small", null, item.note));
+      if (item.apk) {
+        const cell = el("div", "cell");
+        cell.appendChild(node);
+        const dl = el("a", "apk", "APK 받기");
+        dl.href = item.apk;
+        cell.appendChild(dl);
+        node = cell;
+      }
+      list.appendChild(node);
+    });
+    sec.appendChild(list);
+    root.appendChild(sec);
+  });
+}
+
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+function tick() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  document.getElementById("date").textContent =
+    d.getFullYear() + "년 " + mm + "월 " + dd + "일 " + DAYS[d.getDay()] + "요일";
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = h + ":" + m;
+  setTimeOfDay(d.getHours());
+}
+
+/* 시간대에 따라 배경과 인사말이 바뀝니다 */
+function setTimeOfDay(hour) {
+  let t, hello;
+  if (hour >= 5 && hour < 7)        { t = "t-dawn";  hello = "새벽이에요. 오늘도 차분하게"; }
+  else if (hour >= 7 && hour < 11)  { t = "t-morn";  hello = "좋은 아침이에요"; }
+  else if (hour >= 11 && hour < 17) { t = "t-day";   hello = "좋은 오후예요"; }
+  else if (hour >= 17 && hour < 20) { t = "t-eve";   hello = "오늘 하루도 수고했어요"; }
+  else                              { t = "t-night"; hello = "편안한 밤 보내세요"; }
+  if (document.body.dataset.tod !== t) {
+    document.body.classList.remove("t-dawn", "t-morn", "t-day", "t-eve", "t-night");
+    document.body.classList.add(t);
+    document.body.dataset.tod = t;
+    document.getElementById("hello").textContent = hello;
+  }
+}
+
+/* 날씨: Open-Meteo (키 없이 쓰는 무료 날씨 서비스). 안 되면 칸을 비워 둡니다. */
+const WCODE = {
+  0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림", 45: "안개", 48: "안개",
+  51: "이슬비", 53: "이슬비", 55: "이슬비", 56: "어는 이슬비", 57: "어는 이슬비",
+  61: "비", 63: "비", 65: "강한 비", 66: "어는 비", 67: "어는 비",
+  71: "눈", 73: "눈", 75: "많은 눈", 77: "싸락눈",
+  80: "소나기", 81: "소나기", 82: "강한 소나기", 85: "눈 소나기", 86: "눈 소나기",
+  95: "뇌우", 96: "뇌우", 99: "뇌우"
+};
+function loadWeather() {
+  if (!SHOW_WEATHER) return;
+  const p = WEATHER_PLACE;
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + p.lat + "&longitude=" + p.lon +
+    "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1";
+  fetch(url).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+    const t = Math.round(data.current.temperature_2m);
+    const desc = WCODE[data.current.weather_code] || "";
+    const hi = Math.round(data.daily.temperature_2m_max[0]);
+    const lo = Math.round(data.daily.temperature_2m_min[0]);
+    const w = document.getElementById("weather");
+    w.textContent = "";
+    w.append(p.name + " ");
+    const b = el("b", null, t + "°");
+    w.append(b, " " + desc);
+    w.appendChild(document.createElement("br"));
+    w.append("최고 " + hi + "° · 최저 " + lo + "°");
+  }).catch(() => {});
+}
+
+document.getElementById("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim();
+  if (!q) return;
+  const enc = encodeURIComponent(q);
+  const engine = document.getElementById("engine").value;
+  const target = {
+    naver: "https://search.naver.com/search.naver?query=" + enc,
+    google: "https://www.google.com/search?q=" + enc,
+    daum: "https://search.daum.net/search?q=" + enc,
+  }[engine];
+  localStorage.setItem("startpage-engine", engine);
+  location.href = target;
+});
+
+(function init() {
+  const saved = localStorage.getItem("startpage-engine");
+  if (saved) document.getElementById("engine").value = saved;
+  render();
+  tick();
+  setInterval(tick, 10000);
+  loadWeather();
+})();
+</script>
+</body>
+</html>
