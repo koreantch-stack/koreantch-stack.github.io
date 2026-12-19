@@ -95,6 +95,22 @@
   .weather:empty { display: none; }
   .weather b { font-size: 22px; font-weight: 800; margin-right: 2px; }
 
+
+  /* 시계와 날씨 사이: 증시와 환율 */
+  .market {
+    display: grid; grid-template-columns: repeat(4, auto); gap: 6px 20px; align-self: center;
+    padding: 10px 16px; border-radius: 14px; background: rgba(20,30,70,0.22); text-shadow: none;
+  }
+  .mk { display: flex; flex-direction: column; line-height: 1.3; min-width: 74px; }
+  .mk .nm { font-size: 11px; font-weight: 600; opacity: 0.85; }
+  .mk .v { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+  .mk .c { font-size: 11px; font-weight: 700; min-height: 14px; }
+  .mk .c.up { color: #ffb4b4; }
+  .mk .c.down { color: #b4d6ff; }
+  .mk .c.flat { color: #ffffff; opacity: 0.85; }
+  @media (max-width: 860px) { .market { grid-template-columns: repeat(2, auto); } }
+  @media (max-width: 520px) { .market { width: 100%; grid-template-columns: repeat(2, 1fr); } }
+
   /* 검색창 */
   .search {
     display: flex; gap: 8px; align-items: center;
@@ -219,6 +235,7 @@
       <div class="date" id="date"></div>
       <div class="clock" id="clock"></div>
     </div>
+    <div class="market" id="market" aria-label="증시와 환율"></div>
     <div class="weather" id="weather"></div>
   </header>
 
@@ -411,6 +428,67 @@ function loadWeather() {
   }).catch(() => {});
 }
 
+
+/* 증시와 환율: 코스피·코스닥은 네이버 증권(1분마다), 환율은 하루 한 번 갱신되는 무료 서비스(30분마다 확인) */
+const MARKET_ITEMS = [
+  { id: "kospi", name: "코스피" }, { id: "kosdaq", name: "코스닥" },
+  { id: "usd", name: "원/달러" }, { id: "jpy", name: "원/엔(100엔)" },
+];
+function buildMarket() {
+  const box = document.getElementById("market");
+  MARKET_ITEMS.forEach(m => {
+    const c = el("div", "mk");
+    c.appendChild(el("span", "nm", m.name));
+    const v = el("span", "v", "-"); v.id = "mk-" + m.id + "-v";
+    const ch = el("span", "c flat", ""); ch.id = "mk-" + m.id + "-c";
+    c.append(v, ch);
+    box.appendChild(c);
+  });
+}
+function setMk(id, value, changeText, dir) {
+  const v = document.getElementById("mk-" + id + "-v");
+  const c = document.getElementById("mk-" + id + "-c");
+  if (!v || !c) return;
+  if (v.textContent !== value) v.textContent = value;
+  const cls = "c " + (dir || "flat");
+  if (c.className !== cls) c.className = cls;
+  if (c.textContent !== changeText) c.textContent = changeText;
+}
+function loadIndex(code, id) {
+  fetch("https://polling.finance.naver.com/api/realtime/domestic/index/" + code)
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => {
+      const d = j.datas[0];
+      const k = String(d.compareToPreviousPrice && d.compareToPreviousPrice.code);
+      const dir = (k === "1" || k === "2") ? "up" : (k === "4" || k === "5") ? "down" : "flat";
+      const mark = dir === "up" ? "▲" : dir === "down" ? "▼" : "-";
+      const ratio = String(d.fluctuationsRatio).replace("-", "");
+      setMk(id, d.closePrice, mark + " " + ratio + "%", dir);
+    })
+    .catch(() => setMk(id, "-", "", "flat"));
+}
+function loadFx() {
+  fetch("https://open.er-api.com/v6/latest/USD")
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => {
+      const krw = j.rates.KRW, jpy = j.rates.JPY;
+      const fmt = (n, f) => n.toLocaleString("ko-KR", { minimumFractionDigits: f, maximumFractionDigits: f });
+      const day = new Date(j.time_last_update_unix * 1000);
+      const note = (day.getMonth() + 1) + "." + day.getDate() + " 기준";
+      setMk("usd", fmt(krw, 1), note, "flat");
+      setMk("jpy", fmt(krw / jpy * 100, 2), note, "flat");
+    })
+    .catch(() => { setMk("usd", "-", "", "flat"); setMk("jpy", "-", "", "flat"); });
+}
+function loadIndices() { loadIndex("KOSPI", "kospi"); loadIndex("KOSDAQ", "kosdaq"); }
+function startMarket() {
+  buildMarket();
+  loadIndices(); loadFx();
+  setInterval(() => { if (!document.hidden) loadIndices(); }, 60000);
+  setInterval(() => { if (!document.hidden) loadFx(); }, 1800000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadIndices(); });
+}
+
 document.getElementById("searchForm").addEventListener("submit", e => {
   e.preventDefault();
   const q = document.getElementById("q").value.trim();
@@ -447,6 +525,7 @@ function fitWall() {
   tick();
   setInterval(tick, 10000);
   loadWeather();
+  startMarket();
   fitWall();
   window.addEventListener("load", fitWall);
   window.addEventListener("resize", fitWall);
