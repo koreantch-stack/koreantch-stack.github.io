@@ -190,6 +190,11 @@
   body.wall .icon { width: 38px; height: 38px; border-radius: 12px; }
   body.wall .icon img { width: 24px; height: 24px; }
   body.wall footer { display: none; }
+  /* 깜빡임 방지: 흐림 효과, 움직임, 마우스를 올릴 때 들썩이는 효과를 끕니다 */
+  body.wall .group { -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+  body.wall .link { transition: none; }
+  body.wall a.link:hover, body.wall a.link:focus-visible { transform: none; box-shadow: none; }
+  body.wall a.link:active { transform: none; }
 
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .group { animation: none; } .link { transition: none; } }
@@ -447,7 +452,7 @@ function fitWall() {
   loadWeather();
   fitWall();
   window.addEventListener("load", fitWall);
-  window.addEventListener("resize", fitWall);
+  let fitTimer; window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitWall, 400); });
 })();
 </script>
 </body>
