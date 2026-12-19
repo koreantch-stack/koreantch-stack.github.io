@@ -180,7 +180,7 @@
   body.wall .wrap { max-width: none; padding: 16px 32px 12px 170px; }
   body.wall .hero { padding: 8px 90px 6px 10px; margin-bottom: 6px; }
   body.wall .sun { width: 48px; height: 48px; right: 14px; top: 10px; }
-  body.wall .clock { display: none; }
+  body.wall .clock { font-size: 44px; }
   body.wall .search { display: none; }
   body.wall .groups { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: start; }
   body.wall .group { padding: 12px 9px 9px; border-radius: 18px; }
@@ -190,11 +190,6 @@
   body.wall .icon { width: 38px; height: 38px; border-radius: 12px; }
   body.wall .icon img { width: 24px; height: 24px; }
   body.wall footer { display: none; }
-  /* 깜빡임 방지: 흐림 효과, 움직임, 마우스를 올릴 때 들썩이는 효과를 끕니다 */
-  body.wall .group { -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
-  body.wall .link { transition: none; }
-  body.wall a.link:hover, body.wall a.link:focus-visible { transform: none; box-shadow: none; }
-  body.wall a.link:active { transform: none; }
 
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .group { animation: none; } .link { transition: none; } }
@@ -366,7 +361,7 @@ function tick() {
   const clockText = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   /* 바뀐 것만 고쳐 씁니다 (같은 글자를 계속 다시 쓰면 화면이 깜빡일 수 있어요) */
   if (dateText !== lastDateText) { document.getElementById("date").textContent = dateText; lastDateText = dateText; }
-  if (!document.body.classList.contains("wall") && clockText !== lastClockText) { document.getElementById("clock").textContent = clockText; lastClockText = clockText; }
+  if (clockText !== lastClockText) { document.getElementById("clock").textContent = clockText; lastClockText = clockText; }
   setTimeOfDay(d.getHours());
 }
 
@@ -449,11 +444,11 @@ function fitWall() {
   if (/[?&]wall\b/.test(location.search)) document.body.classList.add("wall");
   render();
   tick();
-  (function loop() { setTimeout(() => { tick(); loop(); }, 60000 - (Date.now() % 60000) + 300); })();
+  setInterval(tick, 10000);
   loadWeather();
   fitWall();
   window.addEventListener("load", fitWall);
-  let fitTimer; window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitWall, 400); });
+  window.addEventListener("resize", fitWall);
 })();
 </script>
 </body>
