@@ -180,7 +180,7 @@
   body.wall .wrap { max-width: none; padding: 16px 32px 12px 170px; }
   body.wall .hero { padding: 8px 90px 6px 10px; margin-bottom: 6px; }
   body.wall .sun { width: 48px; height: 48px; right: 14px; top: 10px; }
-  body.wall .clock { font-size: 44px; }
+  body.wall .clock { display: none; }
   body.wall .search { display: none; }
   body.wall .groups { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: start; }
   body.wall .group { padding: 12px 9px 9px; border-radius: 18px; }
@@ -366,7 +366,7 @@ function tick() {
   const clockText = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   /* 바뀐 것만 고쳐 씁니다 (같은 글자를 계속 다시 쓰면 화면이 깜빡일 수 있어요) */
   if (dateText !== lastDateText) { document.getElementById("date").textContent = dateText; lastDateText = dateText; }
-  if (clockText !== lastClockText) { document.getElementById("clock").textContent = clockText; lastClockText = clockText; }
+  if (!document.body.classList.contains("wall") && clockText !== lastClockText) { document.getElementById("clock").textContent = clockText; lastClockText = clockText; }
   setTimeOfDay(d.getHours());
 }
 
