@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>충전시계</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f2f2f2;font-family:system-ui,sans-serif;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+#screen{flex:1;min-height:0;display:flex}
+#cal{flex:0 0 44%;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 4vw;box-sizing:border-box;min-width:0}
+#wd{font-weight:700;color:#ffb454}
+#dn{font-weight:700;line-height:1}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+#grid span{border-radius:99px}
+#grid .h{color:#9a9aa2}
+#grid .t{background:#ffb454;color:#000}
+#clock{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 세로로 인식되면 화면을 90도 돌려 항상 가로로 보이게 함 */
+@media (orientation:portrait){#app{position:fixed;top:0;left:100vw;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg)}}
+#panel{display:none;background:#17171a;padding:10px 16px;overflow:auto;max-height:80%}
+#panel.on{display:block}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+button{height:48px;font-size:19px;border-radius:14px;border:3px solid #26262b;background:#26262b;color:#f2f2f2;padding:0 14px}
+button.sel{border-color:#ffb454}
+#styles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#styles button{padding:0 2px;font-size:17px}
+#lv{flex:1;text-align:right;font-size:19px;font-weight:700}
+#br{min-width:120px;text-align:center;font-size:19px;font-weight:700}
+.colors b{font-size:19px;width:52px;flex:none}
+.colors{gap:8px}
+.colors button{width:42px;height:42px;flex:none;padding:0;border-radius:50%}
+.colors button.sel{border-color:#fff;box-shadow:0 0 0 3px #000 inset}
+.pm{width:64px;font-size:30px;padding:0}
+</style></head>
+<body>
+<div id="app">
+  <div id="screen">
+    <div id="cal"><div id="wd"></div><div id="dn"></div><div id="grid"></div></div>
+    <div id="clock"></div>
+  </div>
+  <div id="panel">
+    <div class="row">
+      <button id="calBtn"></button>
+      <div id="lv"></div>
+      <button class="pm" id="minus" aria-label="시계 작게">−</button>
+      <button class="pm" id="plus" aria-label="시계 크게">+</button>
+      <button id="close">닫기</button>
+    </div>
+    <div class="row">
+      <button class="pm" id="dim" aria-label="화면 어둡게">−</button>
+      <div id="br"></div>
+      <button class="pm" id="bright" aria-label="화면 밝게">+</button>
+    </div>
+    <div class="row colors" id="hRow"><b>시 색</b></div>
+    <div class="row colors" id="mRow"><b>분 색</b></div>
+    <div id="styles"></div>
+  </div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+var STYLES=[
+ {name:'① 클래식',kind:'a',face:'#000',ink:'#f2f2f2',acc:'#ff8a3d',nums:['12','3','6','9'],ticks:60,size:22},
+ {name:'② 미니멀',kind:'a',face:'#000',ink:'#f2f2f2',acc:'#4cc9f0',nums:[],ticks:4,size:22},
+ {name:'③ 로마 숫자',kind:'a',face:'#14110c',ink:'#e8cf8f',acc:'#e8cf8f',nums:['XII','III','VI','IX'],ticks:60,size:20,font:'Georgia,serif'},
+ {name:'④ 밝은 시계',kind:'a',face:'#f4efe4',ink:'#1c1c1c',acc:'#d62828',nums:['12','1','2','3','4','5','6','7','8','9','10','11'],ticks:12,size:18},
+ {name:'⑤ 디지털',kind:'d'},
+ {name:'⑥ 큰 숫자',kind:'s'}];
+var COLORS=[['흰색','#f2f2f2'],['회색','#9a9aa2'],['빨강','#ff3b30'],['주황','#ff7a59'],['노랑','#ffd60a'],['연두','#a7e34b'],['초록','#30c85e'],['하늘','#4cc9f0'],['파랑','#4a7dff'],['보라','#b37dff'],['분홍','#ff6fae']];
+var S={pick:0,cal:true,level:4,hc:0,mc:3,bright:0};
+try{var v=JSON.parse(localStorage.getItem('clock'));if(v&&STYLES[v.pick]){S.pick=v.pick;S.cal=!!v.cal;S.level=Math.min(5,Math.max(1,v.level|0));if(COLORS[v.hc])S.hc=v.hc;if(COLORS[v.mc])S.mc=v.mc;S.bright=Math.min(5,Math.max(0,v.bright|0))}}catch(e){}
+function save(){try{localStorage.setItem('clock',JSON.stringify(S))}catch(e){}}
+function two(n){return(n<10?'0':'')+n}
+function line(y1,y2,c,w,a,extra){return '<line x1="100" y1="'+y1+'" x2="100" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'" transform="rotate('+a+' 100 100)" '+(extra||'')+'/>'}
+function analog(st,d,px){
+  var h=d.getHours(),m=d.getMinutes(),s=d.getSeconds(),o='<svg viewBox="0 0 200 200" width="'+px+'" height="'+px+'"><circle cx="100" cy="100" r="98" fill="'+st.face+'"/>';
+  for(var i=0;i<st.ticks;i++){var big=st.ticks<60||i%5===0;o+=line(6,big?15:10,st.ink,big?2.4:0.8,i*360/st.ticks)}
+  st.nums.forEach(function(t,i){var a=i/st.nums.length*Math.PI*2;o+='<text x="'+(100+Math.sin(a)*70)+'" y="'+(100-Math.cos(a)*70)+'" fill="'+st.ink+'" font-size="'+st.size+'" font-family="'+(st.font||'system-ui')+'" text-anchor="middle" dominant-baseline="central">'+t+'</text>'});
+  o+=line(108,52,st.ink,7,(h%12)*30+m/2,'stroke-linecap="round"')+line(110,26,st.ink,4,m*6+s/10,'stroke-linecap="round"')+line(118,18,st.acc,1.6,s*6);
+  return o+'<circle cx="100" cy="100" r="4" fill="'+st.acc+'"/></svg>';
+}
+var calKey='';
+function drawCal(d){
+  var y=d.getFullYear(),mo=d.getMonth(),today=d.getDate(),box=$('cal');
+  var u=Math.min(box.clientHeight/11,box.clientWidth/13);
+  var key=[y,mo,today,u].join();if(key===calKey)return;calKey=key;
+  $('wd').textContent=['일','월','화','수','목','금','토'][d.getDay()]+'요일 '+(mo+1)+'월';
+  $('wd').style.fontSize=u*0.95+'px';$('dn').textContent=today;$('dn').style.fontSize=u*3+'px';
+  var lead=(new Date(y,mo,1).getDay()+6)%7,last=new Date(y,mo+1,0).getDate(),o='';
+  ['월','화','수','목','금','토','일'].forEach(function(t){o+='<span class="h">'+t+'</span>'});
+  for(var i=0;i<lead;i++)o+='<span></span>';
+  for(var n=1;n<=last;n++)o+='<span'+(n===today?' class="t"':'')+'>'+n+'</span>';
+  var g=$('grid');g.innerHTML=o;g.style.fontSize=u*0.65+'px';g.style.lineHeight=u+'px';
+}
+function draw(){
+  var d=new Date(),st=STYLES[S.pick];
+  $('cal').style.display=S.cal?'':'none';
+  if(S.cal)drawCal(d);
+  var c=$('clock'),w=c.clientWidth*0.94,h=c.clientHeight*0.94,f=[0.6,0.7,0.8,0.9,1][S.level-1];
+  var t=two(d.getHours()),m=two(d.getMinutes());
+  if(st.kind==='a')c.innerHTML=analog(st,d,Math.min(w,h)*f);
+  else if(st.kind==='d')c.innerHTML='<div style="font-weight:200;line-height:1;font-size:'+Math.min(w/2.8,h/1.1)*f+'px">'+t+':'+m+'</div>';
+  else c.innerHTML='<div style="display:flex;gap:0.06em;font-weight:800;line-height:1;font-size:'+Math.min(w/2.85,h/1.1)*f+'px;color:'+COLORS[S.hc][1]+'"><span>'+t+'</span><span style="transform:translateY(-0.06em)">:</span><span style="color:'+COLORS[S.mc][1]+'">'+m+'</span></div>';
+  /* 화면 번인 방지: 1분마다 몇 픽셀씩 위치 이동 */
+  var k=d.getMinutes()%4;
+  $('screen').style.transform='translate('+[0,3,3,0][k]+'px,'+[0,0,3,3][k]+'px)';
+}
+function panel(){
+  $('calBtn').textContent=S.cal?'달력 끄기':'달력 켜기';
+  $('lv').textContent='크기 '+S.level+'단계';
+  $('br').textContent=S.bright?'밝기 '+S.bright+'단계':'밝기 자동';
+  [['hRow','hc'],['mRow','mc']].forEach(function(r){
+    $(r[0]).style.display=STYLES[S.pick].kind==='s'?'':'none';
+    Array.prototype.forEach.call($(r[0]).querySelectorAll('button'),function(b,i){b.className=i===S[r[1]]?'sel':''});
+  });
+  Array.prototype.forEach.call($('styles').children,function(b,i){b.className=i===S.pick?'sel':''});
+}
+var hideTimer;
+function arm(){clearTimeout(hideTimer);hideTimer=setTimeout(function(){$('panel').className='';draw()},8000)}
+function change(){save();panel();calKey='';draw();arm()}
+STYLES.forEach(function(st,i){var b=document.createElement('button');b.textContent=st.name;b.onclick=function(){S.pick=i;change()};$('styles').appendChild(b)});
+$('calBtn').onclick=function(){S.cal=!S.cal;change()};
+$('minus').onclick=function(){S.level=Math.max(1,S.level-1);change()};
+$('plus').onclick=function(){S.level=Math.min(5,S.level+1);change()};
+function light(){
+  /* 폰이 밝기 값을 무시해도 낮은 단계는 화면을 어둡게 해서 적용 */
+  $('screen').style.filter='brightness('+[1,0.4,0.6,0.8,1,1][S.bright]+')';
+  if(window.Android&&Android.brightness)Android.brightness(S.bright)}
+$('dim').onclick=function(){S.bright=S.bright?Math.max(1,S.bright-1):2;light();change()};
+$('bright').onclick=function(){S.bright=S.bright?Math.min(5,S.bright+1):4;light();change()};
+$('br').onclick=function(){S.bright=0;light();change()};
+[['hRow','hc','시'],['mRow','mc','분']].forEach(function(r){COLORS.forEach(function(c,i){
+  var b=document.createElement('button');b.style.background=c[1];b.setAttribute('aria-label',r[2]+' 색 '+c[0]);
+  b.onclick=function(){S[r[1]]=i;change()};$(r[0]).appendChild(b)})});
+$('close').onclick=function(){if(window.Android)Android.close()};
+$('screen').onclick=function(){var p=$('panel');p.className=p.className?'':'on';calKey='';panel();draw();arm()};
+$('panel').addEventListener('click',arm);
+window.addEventListener('resize',function(){calKey='';draw()});
+setInterval(draw,1000);light();panel();draw();
+/* 인터넷이 없을 때를 위해 마지막으로 받은 화면을 저장 */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body></html>
