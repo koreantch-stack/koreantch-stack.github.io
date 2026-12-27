@@ -21,8 +21,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f2f2f2;fon
 .row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 button{height:48px;font-size:19px;border-radius:14px;border:3px solid #26262b;background:#26262b;color:#f2f2f2;padding:0 14px}
 button.sel{border-color:#ffb454}
-#styles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-#styles button{padding:0 2px;font-size:17px}
+#styles{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#styles button{padding:0 1px;font-size:14px}
 #lv{flex:1;text-align:right;font-size:19px;font-weight:700}
 #br{min-width:120px;text-align:center;font-size:19px;font-weight:700}
 .colors b{font-size:19px;width:52px;flex:none}
@@ -63,7 +63,8 @@ var STYLES=[
  {name:'③ 로마 숫자',kind:'a',face:'#14110c',ink:'#e8cf8f',acc:'#e8cf8f',nums:['XII','III','VI','IX'],ticks:60,size:20,font:'Georgia,serif'},
  {name:'④ 밝은 시계',kind:'a',face:'#f4efe4',ink:'#1c1c1c',acc:'#d62828',nums:['12','1','2','3','4','5','6','7','8','9','10','11'],ticks:12,size:18},
  {name:'⑤ 디지털',kind:'d'},
- {name:'⑥ 큰 숫자',kind:'s'}];
+ {name:'⑥ 큰 숫자',kind:'s'},
+ {name:'⑦ 전자시계',kind:'l'}];
 var COLORS=[['흰색','#f2f2f2'],['회색','#9a9aa2'],['빨강','#ff3b30'],['주황','#ff7a59'],['노랑','#ffd60a'],['연두','#a7e34b'],['초록','#30c85e'],['하늘','#4cc9f0'],['파랑','#4a7dff'],['보라','#b37dff'],['분홍','#ff6fae']];
 var S={pick:0,cal:true,level:4,hc:0,mc:3,bright:0};
 try{var v=JSON.parse(localStorage.getItem('clock'));if(v&&STYLES[v.pick]){S.pick=v.pick;S.cal=!!v.cal;S.level=Math.min(5,Math.max(1,v.level|0));if(COLORS[v.hc])S.hc=v.hc;if(COLORS[v.mc])S.mc=v.mc;S.bright=Math.min(5,Math.max(0,v.bright|0))}}catch(e){}
@@ -77,6 +78,21 @@ function analog(st,d,px){
   o+=line(108,52,st.ink,7,(h%12)*30+m/2,'stroke-linecap="round"')+line(110,26,st.ink,4,m*6+s/10,'stroke-linecap="round"')+line(118,18,st.acc,1.6,s*6);
   return o+'<circle cx="100" cy="100" r="4" fill="'+st.acc+'"/></svg>';
 }
+/* 전자 숫자 막대 시계 (12시간제) */
+var SEG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function poly(x,y,k){var w=54,h=110,t=12,m=h/2,g=2,r=t/2;
+  var p={a:[x,y,w,t,1],g:[x,y+m-r,w,t,1],d:[x,y+h-t,w,t,1],f:[x,y,t,m,0],b:[x+w-t,y,t,m,0],e:[x,y+m,t,m,0],c:[x+w-t,y+m,t,m,0]}[k];
+  var X=p[0],Y=p[1],W=p[2],H=p[3];
+  var q=p[4]?[[X+g,Y+r],[X+g+r,Y],[X+W-g-r,Y],[X+W-g,Y+r],[X+W-g-r,Y+H],[X+g+r,Y+H]]:[[X+r,Y+g],[X+W,Y+g+r],[X+W,Y+H-g-r],[X+r,Y+H-g],[X,Y+H-g-r],[X,Y+g+r]];
+  return q.join(' ')}
+function led(d,px){
+  var h=d.getHours()%12||12,m=d.getMinutes(),n=[h>9?1:-1,h%10,Math.floor(m/10),m%10],xs=[38,106,200,268];
+  var o='<svg viewBox="0 0 324 112" width="'+px+'" height="'+px*112/324+'" role="img" aria-label="'+ampm(d)+' '+h+':'+two(m)+'">';
+  n.forEach(function(v,i){'abcdefg'.split('').forEach(function(k){o+='<polygon points="'+poly(xs[i],1,k)+'" fill="'+(v>=0&&SEG[v].indexOf(k)>-1?'#dfe6ee':'#17191d')+'"/>'})});
+  [36,76].forEach(function(y){o+='<circle cx="180" cy="'+y+'" r="7" fill="#dfe6ee"/>'});
+  return o+'<text x="0" y="'+(d.getHours()<12?30:92)+'" fill="#dfe6ee" font-size="18" font-weight="700">'+ampm(d)+'</text></svg>';
+}
+function ampm(d){return d.getHours()<12?'AM':'PM'}
 var calKey='';
 function drawCal(d){
   var y=d.getFullYear(),mo=d.getMonth(),today=d.getDate(),box=$('cal');
@@ -98,7 +114,8 @@ function draw(){
   var t=two(d.getHours()),m=two(d.getMinutes());
   if(st.kind==='a')c.innerHTML=analog(st,d,Math.min(w,h)*f);
   else if(st.kind==='d')c.innerHTML='<div style="font-weight:200;line-height:1;font-size:'+Math.min(w/2.8,h/1.1)*f+'px">'+t+':'+m+'</div>';
-  else c.innerHTML='<div style="display:flex;gap:0.06em;font-weight:800;line-height:1;font-size:'+Math.min(w/2.85,h/1.1)*f+'px;color:'+COLORS[S.hc][1]+'"><span>'+t+'</span><span style="transform:translateY(-0.06em)">:</span><span style="color:'+COLORS[S.mc][1]+'">'+m+'</span></div>';
+  else if(st.kind==='l')c.innerHTML=led(d,Math.min(w,h*324/112)*f);
+  else c.innerHTML='<div style="display:flex;gap:0.06em;font-weight:800;line-height:1;font-size:'+Math.min(w/3.6,h/1.1)*f+'px;color:'+COLORS[S.hc][1]+'"><span style="font-size:0.22em;align-self:flex-end;margin-bottom:0.6em;margin-right:0.2em">'+ampm(d)+'</span><span>'+(d.getHours()%12||12)+'</span><span style="transform:translateY(-0.06em)">:</span><span style="color:'+COLORS[S.mc][1]+'">'+m+'</span></div>';
   /* 화면 번인 방지: 1분마다 몇 픽셀씩 위치 이동 */
   var k=d.getMinutes()%4;
   $('screen').style.transform='translate('+[0,3,3,0][k]+'px,'+[0,0,3,3][k]+'px)';
